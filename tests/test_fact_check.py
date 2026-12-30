@@ -1,7 +1,7 @@
 import json
 
 import fact_check
-from fact_check import SUPPORTED, UNSUPPORTED, WRONG
+from fact_check import SUPPORTED, UNSUPPORTED, WRONG, Claim
 
 SCRIPT = (
     "Wilson Greatbatch created the first pacemaker by mistake. "
@@ -265,6 +265,15 @@ def test_a_claim_ruled_wrong_is_named_to_the_next_reading():
     assert "- The eyesalve contains honey (why: it is made with wine)" in ask.prompts[1]
     # Only what was wrong: an unsupported claim may come back softened.
     assert "It cured everyone" not in ask.prompts[1]
+
+
+def test_a_softened_claim_is_not_the_one_ruled_wrong():
+    # 2026-12-30: "heads contain a lot of water", the correction of "heads are
+    # around 73 percent water", was ruled wrong as the old claim reworded.
+    block = " ".join(fact_check.rejected_block([Claim("a", WRONG)]).split())
+    assert "is a new claim, to be judged on its own" in block
+    assert "says less, is the correction and not the old claim back" in block
+    assert "reworded or not" not in block
 
 
 def test_a_wrong_claim_is_still_named_in_the_third_reading():

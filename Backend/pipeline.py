@@ -553,10 +553,13 @@ def run_generation_pipeline(
     beat_of: dict = {}
     beat_searches: list = []
 
-    def take_for_beat(index: int, count: int) -> int:
-        """Up to `count` clips no video slot has used, from one beat's searches."""
+    def take_for_beat(index: int, count: int, entries: Optional[list] = None) -> int:
+        """Up to `count` clips no video slot has used, from one beat's searches.
+
+        From all of them, or from `entries` alone.
+        """
         taken = 0
-        for entry in beat_searches[index]:
+        for entry in beat_searches[index] if entries is None else entries:
             for found_url in entry["urls"]:
                 if taken >= count:
                     return taken
@@ -752,11 +755,15 @@ def run_generation_pipeline(
         )
 
         # A line whose terms found nothing that passed would be spoken over
-        # the picture of the line before. One more term each, chosen knowing
-        # why the clips were turned down, and their clips checked once.
-        shown = {beat_of.get(url_for_path.get(path)) for path in footage}
-        empty = [index for index in range(len(beats)) if index not in shown]
-        if empty:
+        # the picture of the line before. Another term each, chosen knowing
+        # why the clips were turned down, and the next results for the line's
+        # own term; a line whose new clips fail too gets one more round, which
+        # knows about those as well.
+        for _ in range(shot_list.RESCUE_ROUNDS):
+            shown = {beat_of.get(url_for_path.get(path)) for path in footage}
+            empty = [index for index in range(len(beats)) if index not in shown]
+            if not empty:
+                break
             terms = shot_list.rescue_terms(
                 data["videoSubject"],
                 [
@@ -776,13 +783,12 @@ def run_generation_pipeline(
             )
             before = len(video_urls)
             for index, term in zip(empty, terms):
+                own = [e for e in beat_searches[index] if e["search_pass"] == "beat"]
                 if term:
-                    # First, so the clips come from the new term and not
-                    # from further down the ones that already failed.
-                    beat_searches[index].insert(
-                        0, search(term, shot_list.RESCUE_PASS, min_dur)
-                    )
-                    take_for_beat(index, shot_list.RESCUE_CLIPS)
+                    fresh = search(term, shot_list.RESCUE_PASS, min_dur)
+                    beat_searches[index].insert(0, fresh)
+                    take_for_beat(index, shot_list.RESCUE_CLIPS, [fresh])
+                take_for_beat(index, shot_list.RESCUE_DEEPER, own)
             found = find_usable_footage(
                 download(video_urls[before:]), fmt, keep_all_if_none=False
             )
@@ -984,6 +990,12 @@ def run_generation_pipeline(
                         "info",
                     )
                     by_beat[index] = list(paths) + extra
+                else:
+                    emit(
+                        f"[!] Line {index + 1} holds {held[index] / len(paths):.1f}s of "
+                        "one shot: no other clip of the video fits it.",
+                        "warning",
+                    )
             segments = shot_list.plan_segments(
                 windows,
                 [[(path, footage[path][1]) for path in paths] for paths in by_beat],

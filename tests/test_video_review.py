@@ -241,3 +241,10 @@ def test_parse_problems_reads_misleads_and_holds_without_it():
     item = {"frame": 1, "kind": "stand_in", "severity": "major", "note": "x"}
     text = json.dumps({"problems": [{**item, "misleads": False}, item]})
     assert [p.misleads for p in video_review.parse_problems(text, [3.0])] == [False, True]
+
+
+def test_the_review_calls_a_look_alike_with_another_use_misleading():
+    # 2026-12-30: it saw the TV remote under "car key fob" and called it minor.
+    prompt = " ".join(video_review.PROMPT.split())
+    assert "a TV remote for a car key fob" in prompt
+    assert "a look-alike with another use. It is false for" in prompt

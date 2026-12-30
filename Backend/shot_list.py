@@ -43,6 +43,14 @@ BACKUP_PASS = "beat-backup"
 RESCUE_PASS = "beat-rescue"
 # Clips taken for a rescued beat: one to show, one in case the first fails.
 RESCUE_CLIPS = 2
+# Times a beat is rescued. One was not enough for the key fob Short of
+# 2026-12-30: its first line got no clip, so the next line's played for 9.6 s,
+# and nothing else in the video fitted either line to break it up.
+RESCUE_ROUNDS = 2
+# And taken, each round, from further down the results of the beat's own term.
+# That Short tried two of the 30 clips "car key fob" found; the seventh was a
+# hand holding one.
+RESCUE_DEEPER = 3
 # The longest one shot may be held. Past it the picture reads as a still: on
 # 2026-11-01 a pan steamed for 17.7 s, nearly half the hot-pan Short.
 MAX_HOLD_SECONDS = 8.0

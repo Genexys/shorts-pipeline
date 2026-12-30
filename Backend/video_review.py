@@ -74,8 +74,9 @@ Report only real problems a viewer would notice:
 - "stand_in": footage the viewer would take for the specific animal, object,
   place or real person the narration names at that point, but which shows
   something else: a related species (a fire salamander or an axolotl for a
-  ribbed newt), another vehicle, object or doll than the one named, a stock
-  actor while the narration names a real person.
+  ribbed newt), another vehicle, object or doll than the one named, a thing
+  that looks like it but has another use (a TV remote for a car key fob), a
+  stock actor while the narration names a real person.
 - "unrelated": footage plainly about something else than the narration around
   that point, which no viewer would take for the thing named (generic but
   suitable stock footage is fine, and so is an obvious illustration, such as
@@ -93,7 +94,7 @@ the normal answer.
 "misleads" is whether the viewer would come away with something false: that this
 is what the named animal, person, place or object looks like. It is true for
 another species under a named one, an actor under a real person's name, another
-hotel under the one that collapsed. It is false for footage you would call
+hotel under the one that collapsed, a look-alike with another use. It is false for footage you would call
 fine, acceptable or close enough: a storage tank for a tank, the same kind of
 everyday product in another brand or pack, a dish made with the ingredient, a
 museum's outside for its director, a machine with its own label.

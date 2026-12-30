@@ -113,12 +113,21 @@ Return ONLY a JSON object:
 # What an earlier reading of the same script ruled wrong, for the next one. On
 # 2026-12-20 the first reading struck honey out of Bald's eyesalve (it is made
 # with wine); the second, which was not told, found honey in the source, put it
-# back, and the Short went out with it.
+# back, and the Short went out with it. A correction is not the claim coming
+# back: on 2026-12-30 "heads are around 73 percent water" was softened to "heads
+# contain a lot of water", and the next reading, told "reworded or not", ruled
+# that wrong as well and held the key fob Short over a true sentence.
 REJECTED_BLOCK = """
 An earlier reading of this script ruled these claims wrong. They stay out of
-it, even where a source makes them; do not put any of them back, reworded or
-not, and mark any that is still there "wrong":
+it, even where a source makes them; do not put any of them back, in these words
+or others, and mark any that is still there "wrong":
 {claims}
+
+What the script says in place of one of them is a new claim, to be judged on
+its own like any other. A claim that drops the part that was wrong, or says
+less, is the correction and not the old claim back: with "the bridge is 300
+metres long" ruled wrong, "the bridge is about 300 metres long" is the same
+claim, and "the bridge is long" is not.
 
 """
 
