@@ -343,6 +343,49 @@ def keep_relevant(
     return kept
 
 
+# The second search, when the first finds too little. It used to be the topic's
+# content words, which match anything: "balloon hard start blowing" returned
+# Die Hard, "flipping pillow makes feel cooler" a shop's pillows. In the five
+# weeks to 2026-12-30, 28 topics were dropped for want of sources, most of them
+# everyday physics that is well explained under its proper name.
+BETTER_QUERIES_MAX = 2
+BETTER_QUERIES_PROMPT = """
+    A web search for this subject found too few pages that explain it:
+    {subject}
+
+    Write {count} other web search queries, each likely to find encyclopedia,
+    university, museum, science-magazine or journal pages that explain it. Name
+    the phenomenon, mechanism, event or object by the term such pages use
+    ("inferior mirage", "stick-slip friction hinge squeak", "Laplace pressure
+    balloon inflation"), not as a household problem to be fixed, which finds
+    repair tips and shops. Three to eight words each, no operators or quotes.
+
+    Return ONLY a JSON array of strings.
+"""
+
+
+def better_queries(subject: str, ask: Callable[[str], Optional[str]]) -> List[str]:
+    """Search queries naming the subject as its explanations do, or [].
+
+    `ask` is given the prompt and returns the model's reply, or None when no
+    model is available, as for keep_relevant. Never raises: the caller has the
+    plain keywords to fall back on.
+    """
+    try:
+        reply = ask(BETTER_QUERIES_PROMPT.format(
+            subject=subject.strip(), count=BETTER_QUERIES_MAX
+        ))
+        match = re.search(r"\[.*\]", reply or "", re.DOTALL)
+        parsed = json.loads(match.group()) if match else None
+    except Exception as err:
+        log(f"[!] Could not write better search queries ({err}).", "warning")
+        return []
+    if not isinstance(parsed, list):
+        return []
+    queries = [" ".join(query.split()) for query in parsed if isinstance(query, str)]
+    return [query for query in queries if query][:BETTER_QUERIES_MAX]
+
+
 def format_brief(sources: Sequence[Source]) -> str:
     """The sources as prompt text. Empty string when there are none."""
     if not sources:

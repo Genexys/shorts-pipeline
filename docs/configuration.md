@@ -191,7 +191,10 @@ format narrates with TikTok, so a deployment without a key still works.
 part-way through, every sentence is re-narrated with TikTok rather than the
 remaining ones. Retrying only the failed sentence would splice two narrators
 into one video, which is worse than the cheaper voice throughout. The job logs
-which service was used and never fails because of narration.
+which service was used and never fails because of narration. ElevenLabs' own
+reason ("quota_exceeded: ...") is stored on the video as `narrationError` and
+sent with the autopilot's Telegram report. From 2026-12-06 to 2026-12-26 every
+Short went out on the TikTok voice over a 401 whose reason had been discarded.
 
 Cost, measured in plan credits on 2026-10-05:
 
@@ -376,8 +379,10 @@ given no sources fabricates plausible specifics, which is exactly the failure
 being avoided.
 
 With the key set, a subject needs at least two sources on topic. When the
-source judge keeps fewer, the content words of the subject are searched once
-more; if that still leaves fewer than two, no video is made. The job fails
+source judge keeps fewer, Claude writes up to two better queries that name the
+phenomenon as reference pages do ("inferior mirage" for a road that looks wet)
+and those are searched; the subject's bare content words are used only when it
+offers none. If that still leaves fewer than two, no video is made. The job fails
 with `Too few sources`, without a retry, and the autopilot gives the slot to
 another topic. The judge also drops pages whose purpose is not explaining:
 sermons and devotional posts, shops' and tour operators' pages, service
@@ -636,7 +641,11 @@ figure the script or its evidence lacked, and if it grows by at most 15%. It
 may shrink by up to 45%, since removing claims shortens a script. The
 correction is then checked again. What that reading finds is corrected once
 more, within the same limits measured against the original, and read a third
-time; anything still unsupported holds the video. A claim is judged as its
+time; anything still unsupported holds the video. Each later reading is told
+which claims the earlier ones ruled wrong, so none comes back because a source
+makes it (honey in Bald's eyesalve, 2026-12-20). A figure must belong to the
+thing the script gives it to, a condition such as "in a vacuum" must stay, and
+a mechanism must run the right way round. A claim is judged as its
 sentence makes it, so "zookeepers read the same signal" is not passed as
 "zookeepers measure hormones". A sign-off that states no fact, such as the
 TITAN persona's "FACT... CONFIRMED.", is not a claim and stays in the script.
@@ -663,14 +672,17 @@ note. What holds is settled in code, not by the model's word alone:
   while a real person is named): holds in the first 5 seconds however brief,
   and later once the shots showing stand-ins add up to 3 seconds
   (`STAND_IN_SECONDS`), measured on the footage timeline. With no timeline it
-  holds. A shot that flashes by under the name is a note.
+  holds. A shot that flashes by under the name is a note. So is one the review
+  marks as not misleading (`misleads: false`): toilet paper under "paper
+  towel", a modern storage tank for a tank. The same mark decides whether a
+  clip's own lettering holds.
 - **Unrelated** footage, which no viewer would take for the thing named,
   never holds. Until 2026-11-25 unrelated footage in the first 5 seconds held
   the video. From 11-11 to 11-24 that held four Shorts on openings the review
   itself called "a minor mismatch" or "acceptable but weak".
-- A "misspelt" caption whose quoted words all appear in the narration is minor
+- A "misspelt" caption whose quoted words or phrases all appear in the narration is minor
   (the X-ray Short was held for "SKELETONS", spelt as the script spells it).
-- Black frames, burned-in text, watermarks and "other" keep the model's
+- Black frames, watermarks and "other" keep the model's
   severity.
 
 With no model available, a check is skipped rather than failed, and the video

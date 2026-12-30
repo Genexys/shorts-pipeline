@@ -83,9 +83,24 @@ not list it, and keep it in the script word for word. Judge each claim:
   evidence gives ("Art Fry, a 3M colleague"), or without the name. So is a
   "she", "he", "it" or "they" the script never names: "her poo becomes the
   male's clue" with no animal named says nothing a viewer can check.
-- "wrong": the evidence or well-established knowledge contradicts it.
+- "wrong": the evidence or well-established knowledge contradicts it. A
+  source can be mistaken: a claim one page makes is still wrong when another
+  page of the evidence, or well-established knowledge, contradicts it.
 
-If every claim is supported, return the script unchanged. Otherwise rewrite
+Before calling these supported, find the sentence of the evidence each rests
+on and read what that sentence is about:
+- A figure must belong to the thing the script gives it to: the range of a
+  garage remote is not a car key's, a company's total sales are not one
+  drink's, the cost of two missions is not one's, a poll of motorists is not
+  of Britons. Give a temperature its scale.
+- A condition the evidence states must stay: what happens "in a vacuum" does
+  not happen in a room, and advice about safety keeps every part of it (an egg
+  is safe when the white and the yolk are cooked, not the white alone).
+- A cause or mechanism must be right in itself and run the right way round,
+  and belong to the version of the thing the evidence describes.
+- What one named person did is not what "doctors" or "researchers" did.
+
+{rejected}If every claim is supported, return the script unchanged. Otherwise rewrite
 it so every claim is supported. Remove a claim, soften it to exactly what
 the evidence says, or correct it. Change nothing else: keep the first
 sentence unless it carries a bad claim, keep the paragraph breaks, and add
@@ -93,6 +108,18 @@ no new facts. It may come out shorter; it must not come out longer.
 
 Return ONLY a JSON object:
 {{"claims": [{{"claim": "...", "verdict": "supported|unsupported|wrong", "evidence": "a short quote, or common knowledge", "fix": "what changed, or empty"}}], "script": "..."}}
+"""
+
+# What an earlier reading of the same script ruled wrong, for the next one. On
+# 2026-12-20 the first reading struck honey out of Bald's eyesalve (it is made
+# with wine); the second, which was not told, found honey in the source, put it
+# back, and the Short went out with it.
+REJECTED_BLOCK = """
+An earlier reading of this script ruled these claims wrong. They stay out of
+it, even where a source makes them; do not put any of them back, reworded or
+not, and mark any that is still there "wrong":
+{claims}
+
 """
 
 METADATA_PROMPT = """
@@ -188,6 +215,18 @@ def problems(claims: Sequence[Claim]) -> List[Claim]:
     return [claim for claim in claims if claim.verdict != SUPPORTED]
 
 
+def rejected_block(claims: Sequence[Claim]) -> str:
+    """The claims ruled wrong so far as prompt text. Empty string when none."""
+    wrong = [claim for claim in claims if claim.verdict == WRONG]
+    if not wrong:
+        return ""
+    lines = (
+        f"- {claim.text}" + (f" (why: {claim.evidence})" if claim.evidence else "")
+        for claim in wrong
+    )
+    return REJECTED_BLOCK.format(claims="\n".join(lines)).lstrip("\n")
+
+
 def acceptable_revision(original: str, revised: str, evidence: str) -> Optional[str]:
     """Why a corrected script cannot be used, or None if it can.
 
@@ -214,9 +253,10 @@ def check_script(
     that cannot be read, the original is returned unchecked and says so, and
     the caller decides what an unchecked script means.
     """
-    def run(text: str) -> Optional[tuple]:
+    def run(text: str, rejected: Sequence[Claim] = ()) -> Optional[tuple]:
         prompt = CHECK_PROMPT.format(
             subject=subject.strip(),
+            rejected=rejected_block(rejected),
             script=text.strip(),
             evidence=(evidence or "").strip() or "(none: judge against common knowledge only)",
         )
@@ -250,7 +290,7 @@ def check_script(
 
         # The correction is read again: a rewrite is new text, and new text is
         # exactly what this pass exists to doubt.
-        again = run(revised)
+        again = run(revised, fixed + bad)
         if again is None:
             log("[!] Fact check: the corrected script could not be re-checked.", "warning")
             return ScriptCheck(script=revised, claims=claims, fixed=fixed + bad,

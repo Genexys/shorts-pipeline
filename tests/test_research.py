@@ -444,3 +444,26 @@ def test_curio_seed_varies():
 
     rng = random.Random(7)
     assert len({research.curio_seed(rng) for _ in range(40)}) > 1
+
+
+# -- the second search ------------------------------------------------------
+
+
+def test_better_queries_reads_the_reply_and_caps_it():
+    asked = []
+
+    def ask(prompt):
+        asked.append(prompt)
+        return 'Here: ["stick-slip friction  hinge squeak", "", 7, "hinge acoustics", "third"]'
+
+    queries = research.better_queries("Why does a door hinge squeak?", ask)
+    assert queries == ["stick-slip friction hinge squeak", "hinge acoustics"]
+    assert "Why does a door hinge squeak?" in asked[0]
+
+
+def test_better_queries_leaves_the_caller_its_keywords_when_it_fails():
+    def boom(prompt):
+        raise RuntimeError("overloaded")
+
+    for ask in (boom, lambda prompt: None, lambda prompt: "no idea", lambda prompt: "[broken"):
+        assert research.better_queries("x", ask) == []

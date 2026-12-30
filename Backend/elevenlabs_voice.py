@@ -87,6 +87,23 @@ def is_v4(model: str) -> bool:
     return (model or "").startswith(V4_PREFIX)
 
 
+def failure_detail(response: requests.Response) -> str:
+    """What ElevenLabs says went wrong, as " (status: message)", or "".
+
+    The status line alone hides the cause: an exhausted quota and a revoked key
+    are both "401 Unauthorized". From 2026-12-06 to 2026-12-26 every Short was
+    narrated by TikTok over a 401 nobody could tell the reason of afterwards.
+    """
+    try:
+        detail = response.json().get("detail")
+    except (ValueError, AttributeError):
+        return ""
+    if isinstance(detail, dict):
+        parts = [str(detail.get(key) or "").strip() for key in ("status", "message")]
+        detail = ": ".join(part for part in parts if part)
+    return f" ({detail.strip()[:200]})" if isinstance(detail, str) and detail.strip() else ""
+
+
 def tts(
     text: str,
     voice_id: str,
@@ -122,9 +139,13 @@ def tts(
             json=_body(text, model, previous_text, next_text, voice_settings),
             timeout=ELEVENLABS_TIMEOUT,
         )
-        response.raise_for_status()
     except Exception as err:
         raise RuntimeError(f"ElevenLabs request failed: {scrub(str(err))}") from err
+    if not response.ok:
+        raise RuntimeError(
+            f"ElevenLabs request failed: HTTP {response.status_code}"
+            f"{scrub(failure_detail(response))}"
+        )
 
     if not response.content:
         raise RuntimeError("ElevenLabs returned an empty audio body.")

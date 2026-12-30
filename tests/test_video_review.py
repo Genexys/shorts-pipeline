@@ -207,3 +207,37 @@ def test_the_prompt_separates_stand_ins_from_unrelated_footage():
     assert "a related species" in prompt
     assert "a stock actor while the narration names a real person" in prompt
     assert "A stand-in is major" in prompt
+
+
+def test_a_stand_in_the_review_calls_close_enough_is_not_held():
+    # 2026-12-05: toilet paper under paper towels, "close enough to be publishable".
+    problems = [Problem(9, "stand_in", MAJOR, "toilet paper", 2.0, misleads=False)]
+    settled = video_review.settle(problems, "n", shots=[(0.0, 10.0)])
+    assert settled[0].severity == MINOR
+
+
+def test_a_harmless_stand_in_does_not_add_to_the_time_of_a_misleading_one():
+    problems = [Problem(6, "stand_in", MAJOR, "a museum", 12.0, misleads=False),
+                Problem(8, "stand_in", MAJOR, "an actor for a named man", 22.0)]
+    settled = video_review.settle(problems, "n", shots=[(10.0, 8.0), (21.0, 2.0)])
+    assert [p.severity for p in settled] == [MINOR, MINOR]
+
+
+def test_a_clips_own_lettering_holds_only_if_it_misleads():
+    sign = Problem(9, "text_overlay", MAJOR, "'COFFEE DRYER' on a dryer", 27.0, misleads=False)
+    title = Problem(9, "text_overlay", MAJOR, "another video's title", 27.0)
+    assert [p.severity for p in video_review.settle([sign, title], "n")] == [MINOR, MAJOR]
+
+
+def test_a_quoted_phrase_from_the_script_is_not_a_misspelling():
+    # 2026-12-19: held for "FOR A NEW", out of "Center for a New American Security".
+    note = 'Caption reads "FOR A NEW", but the narration has no such words'
+    narration = "A senior fellow at the Center for a New American Security"
+    settled = video_review.settle([Problem(9, "caption", MAJOR, note, 26.0)], narration)
+    assert settled[0].severity == MINOR
+
+
+def test_parse_problems_reads_misleads_and_holds_without_it():
+    item = {"frame": 1, "kind": "stand_in", "severity": "major", "note": "x"}
+    text = json.dumps({"problems": [{**item, "misleads": False}, item]})
+    assert [p.misleads for p in video_review.parse_problems(text, [3.0])] == [False, True]

@@ -526,7 +526,8 @@ def test_success_message_warns_when_the_paid_voice_was_unavailable(
         add_artifact(
             session, job_id, "video", f"output/{job_id}.mp4",
             {"title": "Salty seas", "uploadError": None,
-             "narration": "tiktok", "narrationFellBack": True},
+             "narration": "tiktok", "narrationFellBack": True,
+             "narrationError": "HTTP 401 (quota_exceeded)"},
         )
         add_artifact(
             session, job_id, "youtube_video", "https://youtu.be/abc",
@@ -538,7 +539,7 @@ def test_success_message_warns_when_the_paid_voice_was_unavailable(
     message = notifications[-1]
     # Running out of credits is otherwise discovered by listening to a video.
     assert "narrated with tiktok" in message
-    assert "paid voice was unavailable" in message
+    assert "paid voice was unavailable: HTTP 401 (quota_exceeded)" in message
     assert "https://youtu.be/abc" in message
 
 

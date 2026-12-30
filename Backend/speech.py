@@ -114,6 +114,7 @@ def synthesize_sentences(
     elevenlabs_model: Optional[str] = None,
     on_log: Optional[Callable[[str, str], None]] = None,
     voice_settings: Optional[dict] = None,
+    on_fallback: Optional[Callable[[str], None]] = None,
 ) -> Tuple[List[str], str]:
     """Narrates every sentence with one service, falling back as a whole.
 
@@ -124,6 +125,7 @@ def synthesize_sentences(
         elevenlabs_voice_id: Voice id for ElevenLabs, or None to skip it.
         elevenlabs_model: ElevenLabs model id, or None for the module default.
         on_log: Optional progress sink.
+        on_fallback: Told why, when ElevenLabs fails and TikTok takes over.
 
     Returns:
         (paths, provider) with one path per sentence.
@@ -164,6 +166,8 @@ def synthesize_sentences(
                 f"[!] ElevenLabs unavailable ({err}). Narrating with TikTok instead.",
                 "warning",
             )
+            if on_fallback:
+                on_fallback(str(err))
 
     paths = []
     for sentence in sentences:

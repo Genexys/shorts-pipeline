@@ -247,3 +247,38 @@ def test_a_bare_surname_is_caught_and_introduced():
     # 2026-10-19: "Then Fry used makeshift sticky notes", Fry never introduced.
     prompt = " ".join(fact_check.CHECK_PROMPT.split())
     assert "surname alone" in prompt and "Art Fry, a 3M colleague" in prompt
+
+
+def test_a_claim_ruled_wrong_is_named_to_the_next_reading():
+    # 2026-12-20, Bald's eyesalve: struck out in one reading, honey came back in
+    # the next, which found it in the source and had not been told.
+    bad = json.dumps({"claims": [
+        {"claim": "The eyesalve contains honey", "verdict": WRONG,
+         "evidence": "it is made with wine", "fix": "removed"},
+        {"claim": "It cured everyone", "verdict": UNSUPPORTED, "evidence": "", "fix": ""},
+    ], "script": FIXED})
+    ask = Asker(bad, reply([("a", SUPPORTED)], FIXED))
+
+    fact_check.check_script("eyesalve", SCRIPT, EVIDENCE, ask)
+
+    assert "ruled these claims wrong" not in ask.prompts[0]
+    assert "- The eyesalve contains honey (why: it is made with wine)" in ask.prompts[1]
+    # Only what was wrong: an unsupported claim may come back softened.
+    assert "It cured everyone" not in ask.prompts[1]
+
+
+def test_a_wrong_claim_is_still_named_in_the_third_reading():
+    second = FIXED.replace(" by mistake", "")
+    ask = Asker(
+        reply([("honey", WRONG)], FIXED),
+        reply([("by mistake", UNSUPPORTED)], second),
+        reply([("a", SUPPORTED)], second),
+    )
+    fact_check.check_script("eyesalve", SCRIPT, EVIDENCE, ask)
+    assert "- honey" in ask.prompts[2]
+
+
+def test_the_prompt_ties_figures_and_conditions_to_what_they_describe():
+    prompt = " ".join(fact_check.CHECK_PROMPT.split())
+    assert "A figure must belong to the thing the script gives it to" in prompt
+    assert "A condition the evidence states must stay" in prompt
