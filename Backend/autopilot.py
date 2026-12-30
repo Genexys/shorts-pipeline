@@ -494,6 +494,7 @@ class Autopilot:
                     warnings.append(
                         f"⚠️ narrated with {metadata.get('narration')} — "
                         "the paid voice was unavailable"
+                        + (f": {metadata['narrationError']}" if metadata.get("narrationError") else "")
                     )
                 if metadata.get("scriptFellBack"):
                     # The difference between the two writers is visible in the

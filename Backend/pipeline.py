@@ -218,6 +218,8 @@ class PipelineResult:
     # footage was chosen — or in a test — needs neither.
     search_terms: list = field(default_factory=list)
     stock_clips: list = field(default_factory=list)
+    # Why the paid voice was not used, in its own words. None when it was.
+    narration_error: Optional[str] = None
     # The Instagram Reel, when the video was cross-posted. A default, because
     # cross-posting is off by default and every result predating it has none.
     instagram_media_id: Optional[str] = None
@@ -375,10 +377,17 @@ def run_generation_pipeline(
         keywords = " ".join(keywords_from_subject(data["videoSubject"]))
 
         def search_keywords() -> list:
-            emit(f'[!] Thin results; searching again for "{keywords}".', "warning")
+            # Queries that name the phenomenon the way its explanations do;
+            # the bare keywords only when the writer cannot offer any.
+            queries = research.better_queries(judged_subject, writer.write) or [keywords]
+            emit(
+                "[!] Thin results; searching again for "
+                + ", ".join(f'"{query}"' for query in queries) + ".",
+                "warning",
+            )
             return [
                 found
-                for found in research.gather([keywords], limit=fmt.research_results)
+                for found in research.gather(queries, limit=fmt.research_results)
                 if all(found.url != existing.url for existing in sources)
             ]
 
@@ -860,6 +869,7 @@ def run_generation_pipeline(
         raise RuntimeError("The script produced nothing to narrate.")
 
     guard_cancelled()
+    fallback_reasons: list = []
     audio_paths, provider = synthesize_sentences(
         sentences,
         make_path=lambda: str(TEMP_DIR / f"{uuid4()}.mp3"),
@@ -871,6 +881,7 @@ def run_generation_pipeline(
             {"stability": character.stability, "similarity_boost": 0.8, "use_speaker_boost": True}
             if character else None
         ),
+        on_fallback=fallback_reasons.append,
     )
     # Whether the format wanted the paid voice and did not get it. Recorded
     # rather than only logged: running out of credits is otherwise discovered
@@ -1275,6 +1286,7 @@ def run_generation_pipeline(
         thumbnail_path=thumbnail_path,
         narration_provider=provider,
         narration_fell_back=narration_fell_back,
+        narration_error=fallback_reasons[0] if fallback_reasons else None,
         music_track=music_track,
         music_theme=music_theme if music_track else None,
         claude_usd=spend,

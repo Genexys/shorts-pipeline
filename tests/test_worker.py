@@ -93,6 +93,7 @@ def test_process_next_job_marks_completed_and_records_artifacts(
             "format": "short",
             "narration": "elevenlabs",
             "narrationFellBack": False,
+            "narrationError": None,
             "scriptModel": "claude-opus-5",
             "scriptFellBack": False,
             "scriptLocal": False,

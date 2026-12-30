@@ -60,7 +60,8 @@ OPENING_SECONDS = 5.0
 STAND_IN_SECONDS = 3.0
 STAND_IN = "stand_in"
 UNRELATED = "unrelated"
-KINDS = ("black", UNRELATED, STAND_IN, "caption", "text_overlay", "watermark", "other")
+TEXT_OVERLAY = "text_overlay"
+KINDS = ("black", UNRELATED, STAND_IN, "caption", TEXT_OVERLAY, "watermark", "other")
 
 PROMPT = """\
 These are {count} frames taken at even intervals from a finished popular-science
@@ -89,6 +90,13 @@ Severity "major" means the video should not go out until a person has looked;
 takes it for the thing named. A caption is misspelt only if its letters differ
 from the narration's word; do not report one that matches. An empty list is
 the normal answer.
+"misleads" is whether the viewer would come away with something false: that this
+is what the named animal, person, place or object looks like. It is true for
+another species under a named one, an actor under a real person's name, another
+hotel under the one that collapsed. It is false for footage you would call
+fine, acceptable or close enough: a storage tank for a tank, the same kind of
+everyday product in another brand or pack, a dish made with the ingredient, a
+museum's outside for its director, a machine with its own label.
 """
 
 SCHEMA = {
@@ -103,8 +111,9 @@ SCHEMA = {
                     "kind": {"type": "string", "enum": list(KINDS)},
                     "severity": {"type": "string", "enum": [MAJOR, MINOR]},
                     "note": {"type": "string"},
+                    "misleads": {"type": "boolean"},
                 },
-                "required": ["frame", "kind", "severity", "note"],
+                "required": ["frame", "kind", "severity", "note", "misleads"],
                 "additionalProperties": False,
             },
         }
@@ -121,6 +130,9 @@ class Problem:
     severity: str
     note: str
     seconds: float = 0.0
+    # Whether the viewer is told something false. True when the reply does not
+    # say, so that an unread answer holds rather than publishes.
+    misleads: bool = True
 
     def describe(self) -> str:
         return f"{self.kind} at {self.seconds:.0f}s: {self.note}"
@@ -228,12 +240,16 @@ def parse_problems(text: str, times: Sequence[float]) -> List[Problem]:
         if item.get("kind") not in KINDS or item.get("severity") not in (MAJOR, MINOR):
             continue
         problems.append(Problem(number, item["kind"], item["severity"],
-                                str(item.get("note") or "").strip(), times[number - 1]))
+                                str(item.get("note") or "").strip(), times[number - 1],
+                                item.get("misleads") is not False))
     return problems
 
 
 def _quoted(note: str) -> List[str]:
-    return [word for word in re.findall(r"[\"“']([A-Za-z][A-Za-z'-]+)[\"”']", note) if len(word) > 2]
+    """What the note quotes: single words, and phrases in double quotes."""
+    phrases = re.findall(r"[\"“]([A-Za-z][A-Za-z' -]+)[\"”]", note)
+    words = re.findall(r"'([A-Za-z][A-Za-z'-]+)'", note)
+    return [quoted for quoted in phrases + words if len(quoted) > 2]
 
 
 def _shot_at(seconds: float, shots: Sequence[Tuple[float, float]]) -> Optional[int]:
@@ -251,7 +267,7 @@ def _stand_in_seconds(
         return None
     indexes = set()
     for problem in problems:
-        if problem.kind != STAND_IN:
+        if problem.kind != STAND_IN or not problem.misleads:
             continue
         index = _shot_at(problem.seconds, shots)
         if index is None:
@@ -269,8 +285,13 @@ def settle(
 
     `shots` is the footage timeline as (start, seconds) pairs, when known.
 
-    - A stand-in holds in the opening, and anywhere once the shots showing one
-      play for STAND_IN_SECONDS in all. Without a timeline it holds.
+    - A stand-in that misleads holds in the opening, and anywhere once the
+      shots showing one play for STAND_IN_SECONDS in all. Without a timeline it
+      holds. One that does not mislead is noted: between 2026-11-25 and
+      2026-12-30, 26 of 136 Shorts were held, eight or so on notes that said
+      "fine", "acceptable" or "close enough to be publishable".
+    - A clip's own lettering ("COFFEE DRYER" on a coffee dryer) holds only if
+      it misleads.
     - Unrelated footage never holds: it is noted. On 2026-11-11..24 the review
       held four Shorts on an opening it called "only a minor mismatch" or
       "acceptable but weak", through a rule that made any unrelated opening
@@ -285,14 +306,18 @@ def settle(
     settled = []
     for problem in problems:
         severity = problem.severity
-        if problem.kind == STAND_IN:
+        if problem.kind in (STAND_IN, TEXT_OVERLAY) and not problem.misleads:
+            severity = MINOR
+        elif problem.kind == STAND_IN:
             long_enough = stand_in_seconds is None or stand_in_seconds >= STAND_IN_SECONDS
             severity = MAJOR if long_enough or problem.seconds <= OPENING_SECONDS else MINOR
         elif problem.kind == UNRELATED:
             severity = MINOR
         elif problem.kind == "caption" and severity == MAJOR:
             quoted = _quoted(problem.note)
-            if quoted and all(word.lower() in words for word in quoted):
+            if quoted and all(
+                word in words for phrase in quoted for word in phrase.lower().split()
+            ):
                 severity = MINOR
         settled.append(replace(problem, severity=severity))
     return settled

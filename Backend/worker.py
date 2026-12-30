@@ -104,6 +104,7 @@ def process_next_job() -> bool:
                         "format": result.format_name,
                         "narration": result.narration_provider,
                         "narrationFellBack": result.narration_fell_back,
+                        "narrationError": result.narration_error,
                         "scriptModel": result.script_model,
                         "scriptFellBack": result.script_fell_back,
                         "scriptLocal": result.script_local,

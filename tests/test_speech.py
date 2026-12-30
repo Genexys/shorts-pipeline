@@ -191,7 +191,7 @@ def test_tts_sends_the_model_it_was_given(monkeypatch):
 
     class Response:
         content = b"audio"
-        def raise_for_status(self): pass
+        ok = True
 
     monkeypatch.setattr(elevenlabs_voice, "api_key", lambda: "k")
     monkeypatch.setattr(
@@ -344,3 +344,53 @@ def test_narration_plan_by_section_still_drops_the_semicolon():
     # exactly the same way.
     plan = speech.narration_plan("A clause; and another.", True)
     assert plan == [["A clause. And another."]]
+
+
+# -- why the paid voice failed ------------------------------------------------
+
+
+class _Refused:
+    ok = False
+    status_code = 401
+    content = b""
+
+    def __init__(self, body):
+        self.body = body
+
+    def json(self):
+        if isinstance(self.body, Exception):
+            raise self.body
+        return self.body
+
+
+def test_a_refusal_carries_what_elevenlabs_said_without_the_key(monkeypatch, tmp_path):
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "sk_live")
+    body = {"detail": {"status": "quota_exceeded", "message": "0 credits left for sk_live"}}
+    monkeypatch.setattr(elevenlabs_voice.requests, "post", lambda *a, **k: _Refused(body))
+    with pytest.raises(RuntimeError) as err:
+        elevenlabs_voice.tts("x", "voice", str(tmp_path / "a.mp3"))
+    assert "HTTP 401 (quota_exceeded: 0 credits left for <key>)" in str(err.value)
+
+
+@pytest.mark.parametrize("body", [ValueError("not json"), [], {"detail": None}, {}])
+def test_an_unreadable_refusal_still_names_its_status(monkeypatch, tmp_path, body):
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "sk_live")
+    monkeypatch.setattr(elevenlabs_voice.requests, "post", lambda *a, **k: _Refused(body))
+    with pytest.raises(RuntimeError, match="HTTP 401$"):
+        elevenlabs_voice.tts("x", "voice", str(tmp_path / "a.mp3"))
+
+
+def test_the_fallback_says_why(monkeypatch, paths):
+    monkeypatch.setattr(elevenlabs_voice, "is_configured", lambda: True)
+
+    def refuse(*args, **kwargs):
+        raise RuntimeError("HTTP 401 (quota_exceeded)")
+
+    monkeypatch.setattr(elevenlabs_voice, "tts", refuse)
+    monkeypatch.setattr(speech.tiktokvoice, "tts", lambda text, voice, filename: None)
+    reasons = []
+    _, provider = speech.synthesize_sentences(
+        ["one"], paths, "en_us_001", "voice", on_fallback=reasons.append
+    )
+    assert provider == speech.TIKTOK
+    assert reasons == ["HTTP 401 (quota_exceeded)"]
