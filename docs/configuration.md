@@ -304,8 +304,9 @@ with it is rejected too. Loosely related is not enough for such a clip, and
 neither is a stylized graphic, or a render of something else, under a line
 about a real object, person or place. The same kind of everyday thing passes,
 though, when it differs only in a detail a viewer wouldn't notice: a stainless
-pan under a line about non-stick pans, any kettle for a kettle. A named one
-does not: when the line or the subject names a particular species, breed,
+pan under a line about non-stick pans, any kettle for a kettle. A look-alike
+with another use does not pass (a TV remote for a car key fob), and neither does
+a stand-in for a named one: when the line or the subject names a particular species, breed,
 model, building or person, only that one fits, and a related one is wrong
 however alike (a fire salamander or an axolotl for the Iberian ribbed newt, an
 iguana for a horned lizard, an SUV for a rocket car). A stock actor under a
@@ -330,11 +331,12 @@ opening is otherwise picked for contrast and cartoons have the most. One
 request covers a Short's clips and costs one to two cents.
 
 A beat that still has no clip after that would be spoken over the picture of
-the beat before. Instead Claude is asked once, for all such beats together,
-for a new term each, given the line, the terms tried and why their clips were
-rejected. Two clips per new term are downloaded and checked once (logged as
-`Checking N clip(s) for M line(s) without footage.`). If the rescue clips fail
-too, the video's own clips are judged against that line, and one that fits
+the beat before. Instead Claude is asked, for all such beats together, for a
+new term each, given the line, the terms tried and why their clips were
+rejected. Two clips per new term and the next three results for the beat's own
+term are downloaded and checked (logged as
+`Checking N clip(s) for M line(s) without footage.`). A beat whose rescue clips
+all fail gets a second round (`RESCUE_ROUNDS`). If those fail too, the video's own clips are judged against that line, and one that fits
 (preferably not the clip of the line next to it) plays under it as well,
 logged as `Line N has no footage of its own; showing <file> ("<term>") under
 it too.` A clip shown a second time carries on from where it stopped rather
@@ -345,7 +347,9 @@ the same clip while another fits.
 No shot is held longer than 8 seconds while another clip of the video fits the
 line. Once the narration fixes how long each beat lasts, a beat that would
 hold its clip longer gets more of the video's clips judged to fit its line,
-logged as `Line N would hold X s of one shot; adding <file> ("<term>").`
+logged as `Line N would hold X s of one shot; adding <file> ("<term>").` When
+no other clip fits, the shot stays longer than that and the log says so:
+`Line N holds X s of one shot: no other clip of the video fits it.`
 
 The check never fails a job. With no `ANTHROPIC_API_KEY`, with
 `FOOTAGE_MODEL=off`, or when a request fails, clips are used unchecked. If
@@ -668,7 +672,8 @@ minor one is logged and listed in the autopilot's Telegram report as a review
 note. What holds is settled in code, not by the model's word alone:
 
 - **Stand-in**, footage the viewer would take for the thing named but which is
-  something else (a related species, another object or doll, a stock actor
+  something else (a related species, another object or doll, a look-alike with
+  another use such as a TV remote for a car key fob, a stock actor
   while a real person is named): holds in the first 5 seconds however brief,
   and later once the shots showing stand-ins add up to 3 seconds
   (`STAND_IN_SECONDS`), measured on the footage timeline. With no timeline it

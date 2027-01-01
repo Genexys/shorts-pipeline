@@ -116,8 +116,10 @@ For each clip, decide:
   place. But a picture of the same kind of everyday thing counts as showing
   it, even when it differs in a detail a viewer would not notice or mind: a
   stainless pan under a line about non-stick pans, any shirt for a shirt,
-  any kettle for a kettle. That allowance is for ordinary things, not named
-  ones. When the line or the subject names a particular species, breed,
+  any kettle for a kettle. It must be the same thing, though, with the same
+  use, and not one that only looks like it: a TV remote is not a car key fob,
+  a thermostat dial is not a kitchen timer. That allowance is for ordinary
+  things, not named ones. When the line or the subject names a particular species, breed,
   model, building or person, only that one fits, and a related one is the
   wrong one however alike they look: a fire salamander or an axolotl under
   a line about the Iberian ribbed newt, an iguana or a chameleon under a

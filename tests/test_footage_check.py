@@ -513,3 +513,9 @@ def test_the_stock_look_up_says_nothing_when_it_cannot_ask(monkeypatch):
     _configured(monkeypatch)
     _fake_client(monkeypatch, [RuntimeError("529")], [])
     assert footage_judge.shows_thing([b"one"], "newt") is None
+
+
+def test_a_look_alike_with_another_use_is_not_the_same_everyday_thing():
+    # 2026-12-30: a TV remote played for 9.6 s as the car key fob.
+    prompt = " ".join(footage_judge.PROMPT.split())
+    assert "a TV remote is not a car key fob" in prompt
