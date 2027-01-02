@@ -104,9 +104,13 @@ For each clip, decide:
   flag or landmarks, a modern rocket or building standing in for a historical
   one the narration names); it is horror or Halloween imagery in a story that
   is neither; it shows nudity or a bloody wound, which a general audience
-  should not be shown whatever the story; or there is nothing to see (blank,
-  blurred, too dark to make out, a title card, a green or blue screen, or a
-  chroma-key plate with tracking markers).
+  should not be shown whatever the story; it shows a private person's details,
+  such as the patient's name on a scan, a chart or a prescription, or a name on
+  an identity document, a bank card or a filled-in form, even small, sideways
+  or for a moment (a scan with no lettering is fine, and so are brands, shop
+  signs, book covers, public figures' names and historical documents); or there
+  is nothing to see (blank, blurred, too dark to make out, a title card, a
+  green or blue screen, or a chroma-key plate with tracking markers).
   When a clip comes with the line it plays under, judge it against that line
   too: it does not fit when it shows something the line would contradict, or
   something a viewer would not connect with what is being said. Near enough

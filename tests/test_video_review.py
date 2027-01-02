@@ -248,3 +248,24 @@ def test_the_review_calls_a_look_alike_with_another_use_misleading():
     prompt = " ".join(video_review.PROMPT.split())
     assert "a TV remote for a car key fob" in prompt
     assert "a look-alike with another use. It is false for" in prompt
+
+
+def test_a_private_persons_details_hold_however_briefly_they_show():
+    # 2027-01-01: seen, called a minor text_overlay, and published.
+    name = Problem(9, video_review.PERSONAL, MINOR, "a patient's name", 23.0, misleads=False)
+    shots = [(0.0, 22.0), (22.0, 0.5), (22.5, 10.0)]
+    assert video_review.settle([name], "", shots)[0].severity == MAJOR
+
+
+def test_writing_nobody_can_read_is_a_note():
+    # A blurred form on a clipboard held a good Short on a trial run.
+    item = {"frame": 1, "kind": "personal_data", "severity": "major", "note": "x", "misleads": False}
+    replies = [{**item, "reads": " "}, {**item, "reads": "A. PATIENT"}, item]
+    problems = video_review.parse_problems(json.dumps({"problems": replies}), [3.0])
+    assert [p.severity for p in video_review.settle(problems, "")] == [MINOR, MAJOR, MAJOR]
+
+
+def test_parse_problems_keeps_personal_data():
+    item = {"frame": 1, "kind": "personal_data", "severity": "minor", "note": "x", "misleads": False}
+    assert video_review.parse_problems(json.dumps({"problems": [item]}), [3.0])[0].kind == "personal_data"
+    assert "personal_data" in video_review.SCHEMA["properties"]["problems"]["items"]["properties"]["kind"]["enum"]
