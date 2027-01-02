@@ -313,8 +313,9 @@ iguana for a horned lizard, an SUV for a rocket car). A stock actor under a
 line naming a real person is rejected, since viewers take them for that
 person, and the shot list searches for the person's work, place or object
 instead. Nor does a picture pass that shows the opposite of what the line
-explains (a convex mirror for a concave one). Nudity and bloody wounds
-are rejected whatever the story. A persona's
+explains (a convex mirror for a concave one). A clip with a private person's
+details in it, such as the patient's name on a scan or a name on an identity
+document, is rejected whatever the line. Nudity and bloody wounds are rejected whatever the story. A persona's
 closing catchphrase ("FACT... CONFIRMED.") is left out of the line, since no
 picture can show it.
 
@@ -667,7 +668,7 @@ line is kept.
 frames are taken from the finished file, captions burned in, and read by
 `VIDEO_REVIEW_MODEL` (Sonnet 5.5 by default; `off` turns it off) alongside the
 narration. It looks for black frames, stand-ins, unrelated footage, wrong
-captions, burned-in text and watermarks. A major problem holds the upload; a
+captions, burned-in text, personal data and watermarks. A major problem holds the upload; a
 minor one is logged and listed in the autopilot's Telegram report as a review
 note. What holds is settled in code, not by the model's word alone:
 
@@ -681,6 +682,11 @@ note. What holds is settled in code, not by the model's word alone:
   marks as not misleading (`misleads: false`): toilet paper under "paper
   towel", a modern storage tank for a tank. The same mark decides whether a
   clip's own lettering holds.
+- **Personal data**, a private person's name on a scan, a chart, an identity
+  document, a bank card or a form, holds however briefly it shows, if the review
+  could read it out; writing nobody can read is a note. Until 2027-01-01 it
+  counted as burned-in text, and a Short went out with a patient's name readable
+  for 5 s.
 - **Unrelated** footage, which no viewer would take for the thing named,
   never holds. Until 2026-11-25 unrelated footage in the first 5 seconds held
   the video. From 11-11 to 11-24 that held four Shorts on openings the review

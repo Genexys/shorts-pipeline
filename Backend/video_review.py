@@ -61,7 +61,12 @@ STAND_IN_SECONDS = 3.0
 STAND_IN = "stand_in"
 UNRELATED = "unrelated"
 TEXT_OVERLAY = "text_overlay"
-KINDS = ("black", UNRELATED, STAND_IN, "caption", TEXT_OVERLAY, "watermark", "other")
+# A stranger's name and records are not the channel's to publish, however well
+# the picture suits the line: the key fob Short of 2027-01-01 went out with a
+# patient's name and scan date readable for 5.3 s, which the review saw and
+# called a minor "text_overlay".
+PERSONAL = "personal_data"
+KINDS = ("black", UNRELATED, STAND_IN, "caption", TEXT_OVERLAY, PERSONAL, "watermark", "other")
 
 PROMPT = """\
 These are {count} frames taken at even intervals from a finished popular-science
@@ -84,13 +89,19 @@ Report only real problems a viewer would notice:
 - "caption": caption text that is garbled, misspelt, cut off or does not match
   the narration's words.
 - "text_overlay": the stock clip's own burned-in text, title or subtitles.
+- "personal_data": a private person's details, readable in the footage: the
+  patient's name on a scan, a chart or a prescription, or a name on an identity
+  document, a bank card or a filled-in form. Report it under this kind, not
+  "text_overlay". Only what you can read counts: a form or a page whose writing
+  is blurred or illegible is not personal data. Brands, signs, book covers,
+  public figures' names and historical documents are not personal data.
 - "watermark": a stock site's watermark or logo.
 - "other": anything else that would embarrass the channel.
 Severity "major" means the video should not go out until a person has looked;
 "minor" means worth knowing but publishable. A stand-in is major: the viewer
-takes it for the thing named. A caption is misspelt only if its letters differ
-from the narration's word; do not report one that matches. An empty list is
-the normal answer.
+takes it for the thing named. So is personal data. A caption is misspelt only
+if its letters differ from the narration's word; do not report one that
+matches. An empty list is the normal answer.
 "misleads" is whether the viewer would come away with something false: that this
 is what the named animal, person, place or object looks like. It is true for
 another species under a named one, an actor under a real person's name, another
@@ -98,6 +109,9 @@ hotel under the one that collapsed, a look-alike with another use. It is false f
 fine, acceptable or close enough: a storage tank for a tank, the same kind of
 everyday product in another brand or pack, a dish made with the ingredient, a
 museum's outside for its director, a machine with its own label.
+"reads" is for personal data: the person's name or number exactly as you read
+it in the frame, or "" when the writing cannot be read. It is "" for every other
+kind.
 """
 
 SCHEMA = {
@@ -113,8 +127,9 @@ SCHEMA = {
                     "severity": {"type": "string", "enum": [MAJOR, MINOR]},
                     "note": {"type": "string"},
                     "misleads": {"type": "boolean"},
+                    "reads": {"type": "string"},
                 },
-                "required": ["frame", "kind", "severity", "note", "misleads"],
+                "required": ["frame", "kind", "severity", "note", "misleads", "reads"],
                 "additionalProperties": False,
             },
         }
@@ -134,6 +149,9 @@ class Problem:
     # Whether the viewer is told something false. True when the reply does not
     # say, so that an unread answer holds rather than publishes.
     misleads: bool = True
+    # Whether personal data could be read off the frame. True when the reply
+    # does not say, for the same reason.
+    legible: bool = True
 
     def describe(self) -> str:
         return f"{self.kind} at {self.seconds:.0f}s: {self.note}"
@@ -242,7 +260,8 @@ def parse_problems(text: str, times: Sequence[float]) -> List[Problem]:
             continue
         problems.append(Problem(number, item["kind"], item["severity"],
                                 str(item.get("note") or "").strip(), times[number - 1],
-                                item.get("misleads") is not False))
+                                item.get("misleads") is not False,
+                                item.get("reads") is None or bool(str(item["reads"]).strip())))
     return problems
 
 
@@ -293,6 +312,9 @@ def settle(
       "fine", "acceptable" or "close enough to be publishable".
     - A clip's own lettering ("COFFEE DRYER" on a coffee dryer) holds only if
       it misleads.
+    - A private person's details hold however briefly they show, once the
+      review could read them out. On a trial run it also reported a form whose
+      handwriting, by its own note, was "too small and blurred to read".
     - Unrelated footage never holds: it is noted. On 2026-11-11..24 the review
       held four Shorts on an opening it called "only a minor mismatch" or
       "acceptable but weak", through a rule that made any unrelated opening
@@ -312,6 +334,8 @@ def settle(
         elif problem.kind == STAND_IN:
             long_enough = stand_in_seconds is None or stand_in_seconds >= STAND_IN_SECONDS
             severity = MAJOR if long_enough or problem.seconds <= OPENING_SECONDS else MINOR
+        elif problem.kind == PERSONAL:
+            severity = MAJOR if problem.legible else MINOR
         elif problem.kind == UNRELATED:
             severity = MINOR
         elif problem.kind == "caption" and severity == MAJOR:

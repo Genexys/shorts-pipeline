@@ -519,3 +519,10 @@ def test_a_look_alike_with_another_use_is_not_the_same_everyday_thing():
     # 2026-12-30: a TV remote played for 9.6 s as the car key fob.
     prompt = " ".join(footage_judge.PROMPT.split())
     assert "a TV remote is not a car key fob" in prompt
+
+
+def test_a_clip_with_a_private_persons_details_does_not_fit():
+    # 2027-01-01: a CT clip with the patient's name played for 5.3 s.
+    prompt = " ".join(footage_judge.PROMPT.split())
+    assert "the patient's name on a scan" in prompt
+    assert "a scan with no lettering is fine" in prompt
